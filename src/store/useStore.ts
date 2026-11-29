@@ -95,11 +95,16 @@ export const useStore = create<StoreState>((set, get) => ({
   setStatusFilter: (s) => set({ statusFilter: s }),
 
   updateSettings: async (updates) => {
-    const current = get().settings;
-    if (!current) return;
+    let current = get().settings;
+    if (!current) {
+      current = await initializeSettings();
+    }
     const updated = { ...current, ...updates };
     await db.settings.put(updated);
     set({ settings: updated });
+    if (updates.theme) {
+      localStorage.setItem('nytlabs_theme', updates.theme);
+    }
     if (updates.monthlyBudget !== undefined) {
       await get().loadEntries();
     }

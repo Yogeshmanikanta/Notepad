@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ---- Fonts ---- */
 @font-face {
   font-family: 'Newsreader';
@@ -47,15 +49,39 @@
 }
 
 /* ---- Theme tokens ---- */
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Newsreader', ui-serif, Georgia, serif;
-
+:root {
   --color-paper: #FAF9F5;
   --color-surface: #FFFFFF;
   --color-hairline: #E8E6DC;
   --color-text: #141413;
   --color-muted: #6B6A63;
+  --color-accent: #D97757;
+  --color-accent-pressed: #C6613F;
+  --color-paid: #5B8C5A;
+  --color-pending: #C2410C;
+  --color-dark-base: #262624;
+  --color-dark-surface: #30302E;
+  --color-dark-hairline: #3A3935;
+}
+
+html.dark, .dark {
+  --color-paper: #262624;
+  --color-surface: #30302E;
+  --color-hairline: #3A3935;
+  --color-text: #E8E6DC;
+  --color-muted: #8B8A83;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader', ui-serif, Georgia, serif;
+
+  --color-paper: var(--color-paper);
+  --color-surface: var(--color-surface);
+  --color-hairline: var(--color-hairline);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
   --color-accent: #D97757;
   --color-accent-pressed: #C6613F;
   --color-paid: #5B8C5A;
