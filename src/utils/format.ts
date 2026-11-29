@@ -7,6 +7,9 @@ const inrFormatter = new Intl.NumberFormat('en-IN', {
 });
 
 export function formatINR(n: number): string {
+  if (n < 0) {
+    return `-${CURRENCY_SYMBOL}${inrFormatter.format(Math.abs(n))}`;
+  }
   return `${CURRENCY_SYMBOL}${inrFormatter.format(n)}`;
 }
 

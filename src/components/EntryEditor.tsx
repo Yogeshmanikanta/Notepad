@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Camera, Image, Trash2 } from 'lucide-react';
+import { X, Camera, Trash2, Minus, Plus } from 'lucide-react';
 import type { Entry } from '../db/schema';
 import { CATEGORIES, PAYMENT_MODES, getCategoryById } from '../utils/constants';
 import { evaluateExpression } from '../utils/calculator';
@@ -14,6 +14,7 @@ interface Props {
 export default function EntryEditor({ entry, onSave, onDelete, onClose }: Props) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [isMinus, setIsMinus] = useState(false);
   const [category, setCategory] = useState('other');
   const [paymentMode, setPaymentMode] = useState<'UPI' | 'Cash' | 'Card'>('UPI');
   const [date, setDate] = useState('');
@@ -24,7 +25,8 @@ export default function EntryEditor({ entry, onSave, onDelete, onClose }: Props)
   useEffect(() => {
     if (entry) {
       setName(entry.name);
-      setAmount(String(entry.amount));
+      setIsMinus(entry.amount < 0);
+      setAmount(String(Math.abs(entry.amount)));
       setCategory(entry.category);
       setPaymentMode(entry.paymentMode);
       setDate(entry.date);
@@ -72,11 +74,16 @@ export default function EntryEditor({ entry, onSave, onDelete, onClose }: Props)
 
   const handleSave = () => {
     const parsed = evaluateExpression(amount);
-    if (!name.trim() || parsed === null || parsed <= 0) return;
+    if (!name.trim() || parsed === null) return;
+
+    let finalAmount = parsed;
+    if (isMinus && finalAmount > 0) {
+      finalAmount = -finalAmount;
+    }
 
     onSave(entry.id!, {
       name: name.trim(),
-      amount: parsed,
+      amount: finalAmount,
       category,
       paymentMode,
       date,
@@ -127,13 +134,30 @@ export default function EntryEditor({ entry, onSave, onDelete, onClose }: Props)
 
             <div>
               <label className="block text-xs text-muted dark:text-[#8B8A83] mb-1">Amount</label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-right tabular-nums bg-paper dark:bg-dark-base border border-hairline dark:border-dark-hairline rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsMinus((v) => !v)}
+                  className={`flex items-center justify-center w-10 h-10 rounded-lg border transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent ${
+                    isMinus
+                      ? 'border-paid text-paid bg-paid/10'
+                      : 'border-hairline dark:border-dark-hairline text-muted dark:text-[#8B8A83] hover:text-text'
+                  }`}
+                  aria-label={isMinus ? 'Minus (credit/deduction)' : 'Plus (expense)'}
+                  title={isMinus ? 'Minus (subtract/credit)' : 'Plus (expense)'}
+                >
+                  {isMinus ? <Minus size={16} strokeWidth={2} /> : <Plus size={16} strokeWidth={1.5} />}
+                </button>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className={`flex-1 h-10 px-3 text-sm text-right tabular-nums bg-paper dark:bg-dark-base border border-hairline dark:border-dark-hairline rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
+                    isMinus ? 'text-paid' : ''
+                  }`}
+                />
+              </div>
             </div>
 
             <div>

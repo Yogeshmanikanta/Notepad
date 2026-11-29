@@ -22,6 +22,10 @@ describe('formatINR', () => {
   it('formats decimals', () => {
     expect(formatINR(99.5)).toBe('₹99.5');
   });
+
+  it('formats negative amounts cleanly', () => {
+    expect(formatINR(-250)).toBe('-₹250');
+  });
 });
 
 describe('formatDate', () => {

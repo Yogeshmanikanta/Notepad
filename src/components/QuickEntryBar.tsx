@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Calculator as CalcIcon } from 'lucide-react';
+import { Calculator as CalcIcon, Minus, Plus } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { evaluateExpression } from '../utils/calculator';
 import { getToday } from '../utils/format';
@@ -19,6 +19,7 @@ export default function QuickEntryBar({
 }: Props) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [isMinus, setIsMinus] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<string | null>(null);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
@@ -29,7 +30,12 @@ export default function QuickEntryBar({
 
   useEffect(() => {
     if (incomingAmount !== undefined && incomingAmount !== null) {
-      setAmount(String(incomingAmount));
+      if (incomingAmount < 0) {
+        setIsMinus(true);
+        setAmount(String(Math.abs(incomingAmount)));
+      } else {
+        setAmount(String(incomingAmount));
+      }
       onIncomingAmountConsumed?.();
     }
   }, [incomingAmount, onIncomingAmountConsumed]);
@@ -45,7 +51,8 @@ export default function QuickEntryBar({
     setShowAutocomplete(false);
     const last = await getLastEntryByName(suggested);
     if (last) {
-      setAmount(String(last.amount));
+      setIsMinus(last.amount < 0);
+      setAmount(String(Math.abs(last.amount)));
       setSelectedCategory(last.category);
       setSelectedPaymentMode(last.paymentMode);
     }
@@ -55,10 +62,13 @@ export default function QuickEntryBar({
   const handleSubmit = useCallback(async () => {
     if (!name.trim()) return;
 
-    const parsedAmount = evaluateExpression(amount) ?? 0;
-    if (parsedAmount <= 0 && amount.trim()) return;
+    const parsedAmount = evaluateExpression(amount);
+    if (amount.trim() && parsedAmount === null) return;
 
-    const finalAmount = parsedAmount > 0 ? parsedAmount : 0;
+    let finalAmount = parsedAmount ?? 0;
+    if (isMinus && finalAmount > 0) {
+      finalAmount = -finalAmount;
+    }
 
     // Try to find previous entry for defaults if not explicitly selected
     const prev = await getLastEntryByName(name.trim());
@@ -74,12 +84,13 @@ export default function QuickEntryBar({
 
     setName('');
     setAmount('');
+    setIsMinus(false);
     setSelectedCategory(null);
     setSelectedPaymentMode(null);
     setShowAutocomplete(false);
     onEntryAdded(id);
     nameRef.current?.focus();
-  }, [name, amount, selectedCategory, selectedPaymentMode, addEntry, getLastEntryByName, onEntryAdded]);
+  }, [name, amount, isMinus, selectedCategory, selectedPaymentMode, addEntry, getLastEntryByName, onEntryAdded]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -127,6 +138,19 @@ export default function QuickEntryBar({
             className="flex-1 h-10 px-3 text-sm bg-paper dark:bg-dark-base border border-hairline dark:border-dark-hairline rounded-lg placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent"
             aria-label="Entry name"
           />
+          <button
+            type="button"
+            onClick={() => setIsMinus((v) => !v)}
+            className={`flex items-center justify-center w-9 h-10 rounded-lg border transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent ${
+              isMinus
+                ? 'border-paid text-paid bg-paid/10'
+                : 'border-hairline dark:border-dark-hairline text-muted dark:text-[#8B8A83] hover:text-text'
+            }`}
+            aria-label={isMinus ? 'Minus (credit/deduction) active' : 'Switch to minus (credit/deduction)'}
+            title={isMinus ? 'Minus (subtract/credit)' : 'Plus (expense)'}
+          >
+            {isMinus ? <Minus size={16} strokeWidth={2} /> : <Plus size={16} strokeWidth={1.5} />}
+          </button>
           <input
             type="text"
             inputMode="decimal"
@@ -134,7 +158,9 @@ export default function QuickEntryBar({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="w-28 h-10 px-3 text-sm text-right tabular-nums bg-paper dark:bg-dark-base border border-hairline dark:border-dark-hairline rounded-lg placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent"
+            className={`w-24 h-10 px-3 text-sm text-right tabular-nums bg-paper dark:bg-dark-base border border-hairline dark:border-dark-hairline rounded-lg placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent ${
+              isMinus ? 'text-paid' : ''
+            }`}
             aria-label="Amount"
           />
           <button

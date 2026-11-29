@@ -105,10 +105,30 @@ export default memo(function EntryRow({ entry, onEdit, onDelete, isNew }: Props)
           </div>
         </div>
 
-        {/* Right: amount */}
-        <span className="text-sm font-medium tabular-nums text-text dark:text-[#E8E6DC] whitespace-nowrap">
-          {formatINR(entry.amount)}
-        </span>
+        {/* Right: amount + delete */}
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-sm font-medium tabular-nums whitespace-nowrap ${
+              entry.amount < 0
+                ? 'text-paid'
+                : 'text-text dark:text-[#E8E6DC]'
+            }`}
+          >
+            {formatINR(entry.amount)}
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(entry);
+            }}
+            className="p-1.5 rounded-lg text-muted/60 dark:text-[#8B8A83]/60 hover:text-pending hover:bg-pending/10 focus:outline-none focus:ring-2 focus:ring-accent transition-colors duration-150"
+            aria-label={`Delete ${entry.name}`}
+            title="Delete entry"
+          >
+            <Trash2 size={15} strokeWidth={1.5} />
+          </button>
+        </div>
       </div>
     </div>
   );
